@@ -3,32 +3,50 @@
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
-const money = (n) => "$" + n.toFixed(2).replace(/\.00$/, "");
+const money = (n) => DS().currency + n.toFixed(2).replace(/\.00$/, "");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const SLOT_EMOJI = { breakfast: "🍳", lunch: "🥗", dinner: "🍽️" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const STORE_KEY = "plateu-v1";
 
-let state = loadState() || {
-  prefs: { store: null, budget: 120, household: 2, diet: "all", allergens: [], calorie: 2000 },
-  plan: null,
-  prepMode: false,
-  checked: [],
-  custom: [],
-  done: false,
-};
+function baseState() {
+  return {
+    prefs: { region: "in", store: null, budget: 3000, household: 2, diet: "all", allergens: [], calorie: 2000 },
+    plan: null,
+    prepMode: false,
+    checked: [],
+    custom: [],
+    done: false,
+  };
+}
+
+let state = (() => {
+  const raw = loadState();
+  if (!raw) return baseState();
+  const merged = { ...baseState(), ...raw, prefs: { ...baseState().prefs, ...(raw.prefs || {}) } };
+  if (!raw.prefs || !raw.prefs.region) {
+    // Saves from before regions existed hold US plans — keep them on the US dataset.
+    merged.prefs.region = merged.plan || DATA.us.stores.includes(merged.prefs.store) ? "us" : "in";
+  }
+  return merged;
+})();
 
 function loadState() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; }
 }
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 
+// The active region's dataset (stores, recipes, currency, budget range).
+const DS = () => DATA[state.prefs.region] || DATA.in;
+
 // A recipe's cost is what its ingredients add up to — keep the two in
 // sync here so the plan total and the grocery total always agree.
-for (const r of RECIPES) r.cost = Math.round(r.ingredients.reduce((s, i) => s + i[3], 0) * 100) / 100;
+for (const key of Object.keys(DATA)) {
+  for (const r of DATA[key].recipes) r.cost = Math.round(r.ingredients.reduce((s, i) => s + i[3], 0) * 100) / 100;
+}
 
-const allRecipes = () => [...RECIPES, ...state.custom];
+const allRecipes = () => [...DS().recipes, ...state.custom.filter((c) => (c.region || "in") === state.prefs.region)];
 const recipeById = (id) => allRecipes().find((r) => r.id === id);
 // Recipes are written for 2 servings, so scale by household.
 const scale = () => state.prefs.household / 2;
@@ -37,11 +55,55 @@ const scale = () => state.prefs.household / 2;
 
 let obStep = 0;
 
-function buildOnboarding() {
-  $("#storeGrid").innerHTML = STORES.map((s) =>
+// (Re)build the region-dependent onboarding grids: stores, diets, allergens.
+function renderObGrids() {
+  $("#storeGrid").innerHTML = DS().stores.map((s) =>
     `<button class="chip" data-store="${esc(s)}">${esc(s)}</button>`).join("");
-  $("#allergenGrid").innerHTML = ALLERGENS.map((a) =>
+  $("#allergenGrid").innerHTML = DS().allergens.map((a) =>
     `<button class="chip" data-allergen="${esc(a)}">${esc(a)}</button>`).join("");
+  $("#dietGrid").innerHTML = DS().diets.map((d) =>
+    `<button class="chip" data-diet="${esc(d.id)}">${esc(d.label)}</button>`).join("");
+  $$("#regionGrid .chip").forEach((c) => c.classList.toggle("selected", c.dataset.region === state.prefs.region));
+  markObSelections();
+  applyBudgetUI();
+}
+
+function markObSelections() {
+  if (state.prefs.store) $$("#storeGrid .chip").forEach((c) => c.classList.toggle("selected", c.dataset.store === state.prefs.store));
+  $$("#dietGrid .chip").forEach((c) => c.classList.toggle("selected", c.dataset.diet === state.prefs.diet));
+  state.prefs.allergens.forEach((a) => $(`#allergenGrid [data-allergen="${a}"]`)?.classList.add("selected"));
+  $("#hhOut").textContent = state.prefs.household;
+  $("#calorieRange").value = state.prefs.calorie;
+  $("#calorieOut").textContent = state.prefs.calorie.toLocaleString();
+}
+
+// Slider range, currency symbol and the Premium screen's prices follow the region.
+function applyBudgetUI() {
+  const b = DS().budget, cur = DS().currency;
+  const range = $("#budgetRange");
+  range.min = b.min; range.max = b.max; range.step = b.step; range.value = state.prefs.budget;
+  $("#budgetSym").textContent = cur;
+  $("#budgetOut").textContent = state.prefs.budget.toLocaleString("en-IN");
+  $("#rangeMin").textContent = cur + b.min.toLocaleString("en-IN");
+  $("#rangeMax").textContent = cur + b.max.toLocaleString("en-IN");
+  $("#priceYearly").textContent = state.prefs.region === "in" ? " ₹3,999 / year" : " $49.99 / year";
+  $("#priceWeekly").textContent = state.prefs.region === "in" ? " ₹999 / week" : " $14.99 / week";
+}
+
+function buildOnboarding() {
+  renderObGrids();
+
+  $("#regionGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-region]"); if (!btn) return;
+    if (state.prefs.region === btn.dataset.region) return;
+    state.prefs.region = btn.dataset.region;
+    state.prefs.store = null;
+    state.prefs.diet = "all";
+    state.prefs.allergens = [];
+    state.prefs.budget = DS().budget.def;
+    renderObGrids();
+    renderFridgeGrid();
+  });
 
   $("#storeGrid").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-store]"); if (!btn) return;
@@ -66,7 +128,7 @@ function buildOnboarding() {
 
   $("#budgetRange").addEventListener("input", (e) => {
     state.prefs.budget = +e.target.value;
-    $("#budgetOut").textContent = state.prefs.budget;
+    $("#budgetOut").textContent = state.prefs.budget.toLocaleString("en-IN");
   });
   $("#calorieRange").addEventListener("input", (e) => {
     state.prefs.calorie = +e.target.value;
@@ -78,15 +140,7 @@ function buildOnboarding() {
   $("#obNext").addEventListener("click", nextStep);
   $("#obBack").addEventListener("click", () => showStep(obStep - 1));
 
-  // Restore selections if the user comes back to onboarding.
-  if (state.prefs.store) $$("#storeGrid .chip").forEach((c) => c.classList.toggle("selected", c.dataset.store === state.prefs.store));
-  $$("#dietGrid .chip").forEach((c) => c.classList.toggle("selected", c.dataset.diet === state.prefs.diet));
-  state.prefs.allergens.forEach((a) => $(`#allergenGrid [data-allergen="${a}"]`)?.classList.add("selected"));
-  $("#budgetRange").value = state.prefs.budget;
-  $("#budgetOut").textContent = state.prefs.budget;
-  $("#hhOut").textContent = state.prefs.household;
-  $("#calorieRange").value = state.prefs.calorie;
-  $("#calorieOut").textContent = state.prefs.calorie.toLocaleString();
+  // Selections were restored by renderObGrids() above.
 }
 
 function setHousehold(d) {
@@ -119,6 +173,8 @@ function fitsPrefs(r) {
   const { diet, allergens } = state.prefs;
   if (diet === "veg" && !r.diet.includes("veg") && !r.diet.includes("vegan")) return false;
   if (diet === "vegan" && !r.diet.includes("vegan")) return false;
+  // Eggetarian: vegetarian food plus eggs, but no meat or fish.
+  if (diet === "egg" && (r.meat || (!r.diet.includes("veg") && !r.diet.includes("vegan") && !r.allergens.includes("egg")))) return false;
   if (diet === "gluten-free" && r.allergens.includes("gluten")) return false;
   return !r.allergens.some((a) => allergens.includes(a));
 }
@@ -192,7 +248,7 @@ function enterApp() {
   $("#view-main").hidden = false;
   $("#view-main").scrollTop = 0;
   const p = state.prefs;
-  $("#headSummary").textContent = `${p.store} · $${p.budget}/week · ${p.household} people`;
+  $("#headSummary").textContent = `${p.store} · ${DS().currency}${p.budget.toLocaleString("en-IN")}/week · ${p.household} people`;
   $("#prepToggle").checked = state.prepMode;
   renderPlan();
   renderGroceries();
@@ -201,7 +257,7 @@ function enterApp() {
 function renderPlan() {
   const cost = planCost(state.plan);
   $("#planCost").textContent = money(cost);
-  $("#planBudget").textContent = `$${state.prefs.budget}`;
+  $("#planBudget").textContent = `${DS().currency}${state.prefs.budget.toLocaleString("en-IN")}`;
   const pct = Math.min(100, (cost / state.prefs.budget) * 100);
   const meter = $("#budgetMeter");
   meter.style.width = pct + "%";
@@ -266,7 +322,7 @@ function renderGroceries() {
   $("#groceryMeter").style.width = items.length ? (doneCount / items.length) * 100 + "%" : "0%";
   $("#groceryProgress").textContent = `${doneCount} of ${items.length} items in the cart`;
 
-  $("#groceryList").innerHTML = AISLES.map((aisle) => {
+  $("#groceryList").innerHTML = DS().aisles.map((aisle) => {
     const inAisle = items.filter((i) => i.aisle === aisle);
     if (!inAisle.length) return "";
     return `<div class="aisle-title">${esc(aisle)}</div>` + inAisle.map((i) => `
@@ -282,9 +338,13 @@ function renderGroceries() {
 
 const fridgeHave = new Set();
 
+function renderFridgeGrid() {
+  $("#fridgeGrid").innerHTML = DS().fridge.map((s) =>
+    `<button class="chip ${fridgeHave.has(s) ? "selected" : ""}" data-fridge="${esc(s)}">${esc(s)}</button>`).join("");
+}
+
 function buildFridge() {
-  $("#fridgeGrid").innerHTML = FRIDGE_STAPLES.map((s) =>
-    `<button class="chip" data-fridge="${esc(s)}">${esc(s)}</button>`).join("");
+  renderFridgeGrid();
   $("#fridgeGrid").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-fridge]"); if (!btn) return;
     const s = btn.dataset.fridge;
@@ -354,7 +414,7 @@ function importRecipe() {
   });
   const cost = ingredients.reduce((s, i) => s + i[3], 0);
   state.custom.push({
-    id: "custom-" + Date.now(), name, slot: "dinner", time: 25, kcal: 450, protein: 15,
+    id: "custom-" + Date.now(), region: state.prefs.region, name, slot: "dinner", time: 25, kcal: 450, protein: 15,
     diet: [], allergens: [], prep: false, cost: Math.round(cost * 100) / 100,
     blurb: "Imported by you.", ingredients,
     steps: ["Prep the ingredients as listed.", "Cook everything together until done.", "Taste, season and serve."],
