@@ -1,4 +1,4 @@
-# MyPlate
+# PlateU
 
 A budget-first meal and recipe planner — a NeatEat-style clone built for learning, but free: no subscription, no sign-up.
 
