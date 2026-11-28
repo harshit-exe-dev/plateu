@@ -1,4 +1,4 @@
-// Recipe library for the MyPlate clone.
+// Recipe library for the PlateU clone.
 // Prices are rough US supermarket prices per recipe batch (serves 2),
 // so the weekly plan can be costed against the user's budget.
 
