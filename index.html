@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MyPlate — Meal & Recipe Planner</title>
+<meta name="description" content="Plan your meals, keep your food budget in view, and know what to buy. A budget meal planner in the style of NeatEat, built for learning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥗</text></svg>">
+</head>
+<body>
+
+<div class="stage">
+  <!-- Desktop-only pitch, the app itself is the hero on mobile -->
+  <aside class="pitch">
+    <div class="logo logo-big"><span class="logo-mark">🥗</span> MyPlate</div>
+    <h1>Plan your meals.<br>Keep your budget.<br>Know what to buy.</h1>
+    <p class="pitch-sub">Tell MyPlate your store and your weekly food budget. Get a full week of simple meals and a costed shopping list that comes in under it — every time.</p>
+    <ul class="pitch-points">
+      <li><strong>Budget-first</strong> — every plan is costed before you see it</li>
+      <li><strong>Smart grocery list</strong> — duplicates merged, grouped by aisle</li>
+      <li><strong>Fridge scan</strong> — meal ideas from what you already have</li>
+      <li><strong>Meal prep mode</strong> — cook once, eat for days</li>
+    </ul>
+    <p class="pitch-note">Clone build for learning — free, no subscription, no sign-up.</p>
+  </aside>
+
+  <div class="phone" id="app">
+
+    <!-- ===== Onboarding ===== -->
+    <section id="view-onboarding" class="view">
+      <header class="ob-head">
+        <div class="logo"><span class="logo-mark">🥗</span> MyPlate</div>
+        <div class="ob-progress"><div class="ob-bar" id="obBar"></div></div>
+        <button class="ghost-btn" id="obBack" hidden>← Back</button>
+      </header>
+
+      <div class="ob-step" data-step="0">
+        <h2>Where do you shop?</h2>
+        <p class="muted">Prices on your plan and grocery list come from this store.</p>
+        <div class="chip-grid" id="storeGrid"></div>
+      </div>
+
+      <div class="ob-step" data-step="1" hidden>
+        <h2>What's your weekly food budget?</h2>
+        <p class="muted">Your meal plan is built to come in under this number.</p>
+        <div class="budget-big">$<span id="budgetOut">120</span></div>
+        <input type="range" id="budgetRange" min="40" max="300" step="5" value="120" aria-label="Weekly budget in dollars">
+        <div class="range-labels"><span>$40</span><span>$300</span></div>
+        <label class="field-label" for="household">People in your household</label>
+        <div class="stepper">
+          <button id="hhMinus" aria-label="Fewer people">−</button>
+          <span id="hhOut">2</span>
+          <button id="hhPlus" aria-label="More people">+</button>
+        </div>
+      </div>
+
+      <div class="ob-step" data-step="2" hidden>
+        <h2>How do you eat?</h2>
+        <p class="muted">Pick a style and anything you avoid. Your plan respects both.</p>
+        <label class="field-label">Eating style</label>
+        <div class="chip-grid" id="dietGrid">
+          <button class="chip" data-diet="all">Everything</button>
+          <button class="chip" data-diet="veg">Vegetarian</button>
+          <button class="chip" data-diet="vegan">Vegan</button>
+          <button class="chip" data-diet="gluten-free">Gluten-free</button>
+          <button class="chip" data-diet="high-protein">High protein</button>
+        </div>
+        <label class="field-label">Allergies — we'll leave these out</label>
+        <div class="chip-grid" id="allergenGrid"></div>
+        <label class="field-label" for="calorieRange">Daily calorie target: <span id="calorieOut">2,000</span> kcal</label>
+        <input type="range" id="calorieRange" min="1400" max="3000" step="100" value="2000" aria-label="Daily calorie target">
+      </div>
+
+      <div class="ob-step" data-step="3" hidden>
+        <div class="premium-badge">MyPlate Premium</div>
+        <h2>Your week, planned around your budget</h2>
+        <ul class="premium-list">
+          <li>✓ Weekly meal plans built around your food budget</li>
+          <li>✓ Smart grocery list that combines duplicate ingredients</li>
+          <li>✓ Scan your fridge for meal ideas using what you have</li>
+          <li>✓ Meal prep mode — cook once, eat up to 5 days</li>
+        </ul>
+        <div class="price-card">
+          <div><strong>Yearly</strong><span class="muted"> $49.99 / year</span></div>
+          <div><strong>Weekly</strong><span class="muted"> $14.99 / week</span></div>
+        </div>
+        <p class="fineprint">This is a clone built for learning, so Premium is on the house here. No card, no trial, no charge — tap below and your plan is ready.</p>
+      </div>
+
+      <footer class="ob-foot">
+        <button class="cta" id="obNext">Continue</button>
+      </footer>
+    </section>
+
+    <!-- ===== Main app ===== -->
+    <section id="view-main" class="view" hidden>
+      <header class="app-head">
+        <div>
+          <div class="logo"><span class="logo-mark">🥗</span> MyPlate</div>
+          <p class="muted small" id="headSummary"></p>
+        </div>
+        <button class="ghost-btn" id="resetBtn" title="Start over">↺</button>
+      </header>
+
+      <main class="tab-panels">
+        <!-- Plan -->
+        <div class="panel" id="panel-plan">
+          <div class="budget-card">
+            <div class="budget-row"><span>This week's plan</span><strong id="planCost">$0</strong></div>
+            <div class="budget-row muted small"><span>Budget</span><span id="planBudget"></span></div>
+            <div class="meter"><div class="meter-fill" id="budgetMeter"></div></div>
+            <p class="small" id="budgetMsg"></p>
+            <label class="toggle-row">
+              <span>Meal prep mode <span class="muted small">— cook once, repeat prep-friendly meals</span></span>
+              <input type="checkbox" id="prepToggle">
+            </label>
+          </div>
+          <div id="weekPlan"></div>
+        </div>
+
+        <!-- Groceries -->
+        <div class="panel" id="panel-groceries" hidden>
+          <div class="budget-card">
+            <div class="budget-row"><span>Grocery list total</span><strong id="groceryTotal">$0</strong></div>
+            <div class="meter"><div class="meter-fill alt" id="groceryMeter"></div></div>
+            <p class="small muted" id="groceryProgress"></p>
+          </div>
+          <div id="groceryList"></div>
+        </div>
+
+        <!-- Fridge -->
+        <div class="panel" id="panel-fridge" hidden>
+          <h3 class="panel-title">Fridge scan</h3>
+          <p class="muted small">Snap your fridge, or just tap what's in it. We'll find meals you can make with what you have.</p>
+          <label class="scan-box" for="fridgePhoto">
+            <span id="scanLabel">📷 Take / upload a fridge photo</span>
+            <img id="fridgeImg" alt="Your fridge" hidden>
+          </label>
+          <input type="file" id="fridgePhoto" accept="image/*" hidden>
+          <div class="chip-grid" id="fridgeGrid"></div>
+          <button class="cta" id="fridgeFind">Find meals from my fridge</button>
+          <div id="fridgeResults"></div>
+        </div>
+
+        <!-- Recipes -->
+        <div class="panel" id="panel-recipes" hidden>
+          <h3 class="panel-title">Recipe library</h3>
+          <input type="search" id="recipeSearch" class="search" placeholder="Search recipes…" aria-label="Search recipes">
+          <div class="chip-row" id="recipeFilters">
+            <button class="chip small-chip active" data-filter="all">All</button>
+            <button class="chip small-chip" data-filter="breakfast">Breakfast</button>
+            <button class="chip small-chip" data-filter="lunch">Lunch</button>
+            <button class="chip small-chip" data-filter="dinner">Dinner</button>
+            <button class="chip small-chip" data-filter="veg">Veg</button>
+            <button class="chip small-chip" data-filter="prep">Prep-friendly</button>
+          </div>
+          <div id="recipeList"></div>
+          <details class="import-box">
+            <summary>＋ Import a recipe</summary>
+            <label class="field-label" for="impName">Name</label>
+            <input id="impName" class="text-in" placeholder="Grandma's tomato pasta">
+            <label class="field-label" for="impIngs">Ingredients, one per line — e.g. “Pasta, 200, g, 0.80”</label>
+            <textarea id="impIngs" class="text-in" rows="4" placeholder="Pasta, 200, g, 0.80&#10;Tomatoes, 3, pc, 0.90"></textarea>
+            <button class="cta" id="impBtn">Add to library</button>
+            <p class="small muted" id="impMsg"></p>
+          </details>
+        </div>
+      </main>
+
+      <nav class="tabbar">
+        <button data-tab="plan" class="active">📅<span>Plan</span></button>
+        <button data-tab="groceries">🛒<span>Groceries</span></button>
+        <button data-tab="fridge">🧊<span>Fridge</span></button>
+        <button data-tab="recipes">📖<span>Recipes</span></button>
+      </nav>
+    </section>
+  </div>
+</div>
+
+<!-- Recipe detail -->
+<dialog id="recipeDialog">
+  <div id="dialogBody"></div>
+  <button class="cta" id="dialogClose">Close</button>
+</dialog>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
