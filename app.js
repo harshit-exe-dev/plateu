@@ -1,4 +1,4 @@
-// MyPlate app logic — onboarding, weekly plan, grocery list, fridge scan.
+// PlateU app logic — onboarding, weekly plan, grocery list, fridge scan.
 // Everything runs in the browser; state is kept in localStorage.
 
 const $ = (sel) => document.querySelector(sel);
@@ -8,7 +8,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 const SLOT_EMOJI = { breakfast: "🍳", lunch: "🥗", dinner: "🍽️" };
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const STORE_KEY = "myplate-v1";
+const STORE_KEY = "plateu-v1";
 
 let state = loadState() || {
   prefs: { store: null, budget: 120, household: 2, diet: "all", allergens: [], calorie: 2000 },
