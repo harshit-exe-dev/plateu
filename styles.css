@@ -110,6 +110,7 @@ input, textarea { font: inherit; }
   font-weight: 600;
   color: var(--ink);
 }
+.ghost-btn.armed { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .chip-grid { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 0.9rem 0 1.2rem; }
 .chip-row { display: flex; gap: 0.45rem; overflow-x: auto; padding: 0.6rem 0; scrollbar-width: none; }
