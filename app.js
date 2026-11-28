@@ -155,21 +155,26 @@ function planCost(plan) {
 
 // If the first pass lands over budget, swap the priciest meals for the
 // cheapest unused ones in the same slot until it fits (or we run out).
+// Meals are tried priciest-first, but a meal with no cheaper swap left
+// must not stop the others from being trimmed.
 function trimToBudget(plan) {
   const budget = state.prefs.budget;
-  let guard = 40;
+  let guard = 60;
   while (planCost(plan) > budget && guard-- > 0) {
-    let worst = null;
+    const meals = [];
     plan.forEach((day, d) => ["breakfast", "lunch", "dinner"].forEach((slot) => {
-      const r = recipeById(day[slot]);
-      if (!worst || r.cost > worst.r.cost) worst = { d, slot, r };
+      meals.push({ d, slot, r: recipeById(day[slot]) });
     }));
-    const used = new Set(plan.map((day) => day[worst.slot]));
-    const cheaper = poolFor(worst.slot)
-      .filter((r) => !used.has(r.id) && r.cost < worst.r.cost)
-      .sort((a, b) => a.cost - b.cost)[0];
-    if (!cheaper) break;
-    plan[worst.d][worst.slot] = cheaper.id;
+    meals.sort((a, b) => b.r.cost - a.r.cost);
+    let swapped = false;
+    for (const m of meals) {
+      const used = new Set(plan.map((day) => day[m.slot]));
+      const cheaper = poolFor(m.slot)
+        .filter((r) => !used.has(r.id) && r.cost < m.r.cost)
+        .sort((a, b) => a.cost - b.cost)[0];
+      if (cheaper) { plan[m.d][m.slot] = cheaper.id; swapped = true; break; }
+    }
+    if (!swapped) break;
   }
   return plan;
 }
