@@ -423,8 +423,18 @@ $("#recipeFilters").addEventListener("click", (e) => {
 });
 $("#impBtn").addEventListener("click", importRecipe);
 $("#dialogClose").addEventListener("click", () => $("#recipeDialog").close());
+// Two-tap reset: first tap arms the button, second tap within 3 seconds
+// clears everything. (An in-app confirm, so it works the same everywhere.)
+let resetArmed = false;
 $("#resetBtn").addEventListener("click", () => {
-  if (!confirm("Start over? Your plan and imported recipes will be cleared.")) return;
+  const btn = $("#resetBtn");
+  if (!resetArmed) {
+    resetArmed = true;
+    btn.textContent = "↺ Sure?";
+    btn.classList.add("armed");
+    setTimeout(() => { resetArmed = false; btn.textContent = "↺"; btn.classList.remove("armed"); }, 3000);
+    return;
+  }
   localStorage.removeItem(STORE_KEY);
   location.reload();
 });
