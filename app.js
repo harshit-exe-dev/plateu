@@ -97,6 +97,7 @@ function setHousehold(d) {
 function showStep(n) {
   obStep = Math.max(0, Math.min(3, n));
   $$(".ob-step").forEach((el) => { el.hidden = +el.dataset.step !== obStep; });
+  $("#view-onboarding").scrollTop = 0;
   $("#obBar").style.width = ((obStep + 1) / 4) * 100 + "%";
   $("#obBack").hidden = obStep === 0;
   $("#obNext").textContent = obStep === 3 ? "Start free — build my plan" : "Continue";
