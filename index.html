@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>PlateU — Meal & Recipe Planner</title>
-<meta name="description" content="Plan your meals, keep your food budget in view, and know what to buy. A budget meal planner in the style of NeatEat, built for learning.">
+<meta name="description" content="Plan your meals, keep your food budget in view, and know what to buy. A free budget meal planner for India (₹, BigBasket, Blinkit, JioMart) and the US.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -41,15 +41,21 @@
       <div class="ob-step" data-step="0">
         <h2>Where do you shop?</h2>
         <p class="muted">Prices on your plan and grocery list come from this store.</p>
+        <label class="field-label">Your region</label>
+        <div class="chip-grid" id="regionGrid">
+          <button class="chip" data-region="in">🇮🇳 India (₹)</button>
+          <button class="chip" data-region="us">🇺🇸 US ($)</button>
+        </div>
+        <label class="field-label">Your store</label>
         <div class="chip-grid" id="storeGrid"></div>
       </div>
 
       <div class="ob-step" data-step="1" hidden>
         <h2>What's your weekly food budget?</h2>
         <p class="muted">Your meal plan is built to come in under this number.</p>
-        <div class="budget-big">$<span id="budgetOut">120</span></div>
-        <input type="range" id="budgetRange" min="40" max="300" step="5" value="120" aria-label="Weekly budget in dollars">
-        <div class="range-labels"><span>$40</span><span>$300</span></div>
+        <div class="budget-big"><span id="budgetSym">₹</span><span id="budgetOut">3,000</span></div>
+        <input type="range" id="budgetRange" min="800" max="15000" step="100" value="3000" aria-label="Weekly food budget">
+        <div class="range-labels"><span id="rangeMin">₹800</span><span id="rangeMax">₹15,000</span></div>
         <label class="field-label" for="household">People in your household</label>
         <div class="stepper">
           <button id="hhMinus" aria-label="Fewer people">−</button>
@@ -62,13 +68,7 @@
         <h2>How do you eat?</h2>
         <p class="muted">Pick a style and anything you avoid. Your plan respects both.</p>
         <label class="field-label">Eating style</label>
-        <div class="chip-grid" id="dietGrid">
-          <button class="chip" data-diet="all">Everything</button>
-          <button class="chip" data-diet="veg">Vegetarian</button>
-          <button class="chip" data-diet="vegan">Vegan</button>
-          <button class="chip" data-diet="gluten-free">Gluten-free</button>
-          <button class="chip" data-diet="high-protein">High protein</button>
-        </div>
+        <div class="chip-grid" id="dietGrid"></div>
         <label class="field-label">Allergies — we'll leave these out</label>
         <div class="chip-grid" id="allergenGrid"></div>
         <label class="field-label" for="calorieRange">Daily calorie target: <span id="calorieOut">2,000</span> kcal</label>
@@ -85,8 +85,8 @@
           <li>✓ Meal prep mode — cook once, eat up to 5 days</li>
         </ul>
         <div class="price-card">
-          <div><strong>Yearly</strong><span class="muted"> $49.99 / year</span></div>
-          <div><strong>Weekly</strong><span class="muted"> $14.99 / week</span></div>
+          <div><strong>Yearly</strong><span class="muted" id="priceYearly"> ₹3,999 / year</span></div>
+          <div><strong>Weekly</strong><span class="muted" id="priceWeekly"> ₹999 / week</span></div>
         </div>
         <p class="fineprint">This is a clone built for learning, so Premium is on the house here. No card, no trial, no charge — tap below and your plan is ready.</p>
       </div>
