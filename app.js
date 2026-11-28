@@ -24,6 +24,10 @@ function loadState() {
 }
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 
+// A recipe's cost is what its ingredients add up to — keep the two in
+// sync here so the plan total and the grocery total always agree.
+for (const r of RECIPES) r.cost = Math.round(r.ingredients.reduce((s, i) => s + i[3], 0) * 100) / 100;
+
 const allRecipes = () => [...RECIPES, ...state.custom];
 const recipeById = (id) => allRecipes().find((r) => r.id === id);
 // Recipes are written for 2 servings, so scale by household.
@@ -180,6 +184,7 @@ function generatePlan() {
 function enterApp() {
   $("#view-onboarding").hidden = true;
   $("#view-main").hidden = false;
+  $("#view-main").scrollTop = 0;
   const p = state.prefs;
   $("#headSummary").textContent = `${p.store} · $${p.budget}/week · ${p.household} people`;
   $("#prepToggle").checked = state.prepMode;
@@ -383,6 +388,7 @@ document.addEventListener("click", (e) => {
 $$(".tabbar button").forEach((btn) => btn.addEventListener("click", () => {
   $$(".tabbar button").forEach((b) => b.classList.toggle("active", b === btn));
   $$(".panel").forEach((p) => { p.hidden = p.id !== "panel-" + btn.dataset.tab; });
+  $(".tab-panels").scrollTop = 0;
 }));
 
 $("#groceryList").addEventListener("change", (e) => {
